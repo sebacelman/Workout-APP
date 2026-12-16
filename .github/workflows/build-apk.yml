@@ -25,7 +25,7 @@ jobs:
           node-version: '20'
       
       - name: Install Bubblewrap CLI
-        run: npm install -g @nicolo-ribaudo/chokidar-2 @nicolo-ribaudo/chokidar-2
+        run: npm install -g @bubblewrap/cli
       
       - name: Verify Bubblewrap installation
         run: |
@@ -65,10 +65,6 @@ jobs:
       
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
-        with:
-          name: app-release
-          path: app/app-release-signed.apk
-          if-no-files-found: error
         with:
           name: app-release
           path: app/app-release-signed.apk
