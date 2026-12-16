@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mi Entrenamiento</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 15px;
+            color: #333;
+        }
+        .container { max-width: 600px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 25px; }
+        h1 { color: white; font-size: 1.8em; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        h2 { color: white; margin-bottom: 15px; font-size: 1.4em; }
+        h3 { color: #333; margin: 15px 0 10px 0; }
+        .screen { display: none; background: white; border-radius: 15px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .screen.active { display: block; }
+        .btn {
+            width: 100%; padding: 15px; border: none; border-radius: 10px;
+            font-size: 1.1em; font-weight: 600; cursor: pointer;
+            transition: all 0.2s; margin: 10px 0;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-secondary { background: #e0e0e0; color: #333; }
+        .btn-small { width: auto; padding: 10px 20px; font-size: 0.9em; background: #4CAF50; color: white; }
+        .btn-danger { background: #f44336; color: white; }
+        .input-full {
+            width: 100%; padding: 12px; border: 2px solid #e0e0e0;
+            border-radius: 8px; font-size: 1em; margin-bottom: 15px;
+        }
+        .input-full:focus { outline: none; border-color: #667eea; }
+        .mode-selector { display: flex; gap: 10px; margin: 15px 0; }
+        .mode-btn {
+            flex: 1; padding: 12px; border: 2px solid #e0e0e0; background: white;
+            border-radius: 8px; cursor: pointer; font-weight: 600;
+        }
+        .mode-btn.active { background: #667eea; color: white; border-color: #667eea; }
+        .emom-settings { background: #f5f5f5; padding: 15px; border-radius: 8px; margin: 15px 0; }
+        .emom-settings label { display: block; margin-bottom: 8px; font-weight: 600; }
+        .emom-settings input { width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 6px; }
+        .hidden { display: none; }
+        .exercise-item {
+            background: #f9f9f9; padding: 15px; border-radius: 8px;
+            margin: 10px 0; border-left: 4px solid #667eea;
+        }
+        .exercise-item input {
+            width: 100%; padding: 8px; border: 1px solid #ddd;
+            border-radius: 5px; margin: 5px 0;
+        }
+        .exercise-row { display: flex; gap: 10px; }
+        .exercise-row input { flex: 1; }
+        .remove-btn {
+            background: #f44336; color: white; border: none;
+            padding: 8px 12px; border-radius: 5px; cursor: pointer; margin-top: 5px;
+        }
+        .timer {
+            font-size: 3.5em; font-weight: bold; text-align: center;
+            color: #667eea; margin: 20px 0; font-family: 'Courier New', monospace;
+        }
+        .current-exercise {
+            background: #f5f5f5; padding: 20px; border-radius: 10px;
+            margin: 20px 0; text-align: center;
+        }
+        .button-group { display: flex; gap: 10px; margin-top: 20px; }
+        .button-group .btn { flex: 1; }
+        .workout-history-item {
+            background: #f9f9f9; padding: 15px; border-radius: 8px;
+            margin: 10px 0; border-left: 4px solid #4CAF50;
+        }
+        .workout-history-item h4 { color: #333; margin-bottom: 8px; }
+        .workout-history-item p { color: #666; font-size: 0.9em; margin: 5px 0; }
+        .delete-btn {
+            background: #f44336; color: white; border: none;
+            padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-top: 10px; width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header><h1>🏋️ Mi Entrenamiento</h1></header>
+
+        <div id="home-screen" class="screen active">
+            <button onclick="showScreen('new-workout')" class="btn btn-primary">Nuevo Entrenamiento</button>
+            <button onclick="showScreen('workout-list')" class="btn btn-secondary">Ver Historial</button>
+        </div>
+
+        <div id="new-workout" class="screen">
+            <h2>Nuevo Entrenamiento</h2>
+            <input type="text" id="workout-name" placeholder="Nombre (ej: Rutina Única)" class="input-full">
+            
+            <div class="mode-selector">
+                <button onclick="setMode('normal')" id="mode-normal" class="mode-btn active">Normal</button>
+                <button onclick="setMode('emom')" id="mode-emom" class="mode-btn">EMOM</button>
+            </div>
+
+            <div id="emom-settings" class="emom-settings hidden">
+                <label>Minutos totales:</label>
+                <input type="number" id="emom-minutes" value="20" min="1" max="60">
+            </div>
+
+            <div id="exercises-container">
+                <h3>Ejercicios</h3>
+                <div id="exercises-list"></div>
+                <button onclick="addExercise()" class="btn btn-small">+ Agregar Ejercicio</button>
+            </div>
+
+            <div class="button-group">
+                <button onclick="showScreen('home-screen')" class="btn btn-secondary">Cancelar</button>
+                <button onclick="startWorkout()" class="btn btn-primary">Iniciar</button>
+            </div>
+        </div>
+
+        <div id="workout-list" class="screen">
+            <h2>Historial</h2>
+            <div id="workouts-history"></div>
+            <button onclick="showScreen('home-screen')" class="btn btn-secondary" style="margin-top:20px;">Volver</button>
+        </div>
+
+        <div id="active-workout" class="screen">
+            <h2 id="active-workout-name" style="color:#333; text-align:center;"></h2>
+            <div id="timer-display" class="timer">00:00</div>
+            <div id="current-exercise" class="current-exercise"></div>
+            
+            <div class="button-group">
+                <button onclick="nextSet()" class="btn btn-primary">Siguiente Serie</button>
+                <button onclick="finishWorkout()" class="btn btn-danger">Terminar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'normal';
+        let currentWorkout = null;
+        let currentExerciseIndex = 0;
+        let currentSetIndex = 0;
+        let timerInterval = null;
+        let emomInterval = null;
+        let restTime = 60;
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            if (screenId === 'workout-list') loadWorkoutHistory();
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('mode-normal').classList.toggle('active', mode === 'normal');
+            document.getElementById('mode-emom').classList.toggle('active', mode === 'emom');
+            document.getElementById('emom-settings').classList.toggle('hidden', mode === 'normal');
+        }
+
+        function addExercise() {
+            const container = document.getElementById('exercises-list');
+            const div = document.createElement('div');
+            div.className = 'exercise-item';
+            div.innerHTML = `
+                <input type="text" placeholder="Nombre del ejercicio" class="exercise-name">
+                <div class="exercise-row">
+                    <input type="number" placeholder="Series" min="1" value="3" class="exercise-sets">
+                    <input type="number" placeholder="Reps" min="1" value="10" class="exercise-reps">
+                </div>
+                <input type="number" placeholder="Peso (kg, opcional)" min="0" class="exercise-weight">
+                <button class="remove-btn" onclick="this.parentElement.remove()">Eliminar</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function startWorkout() {
+            const name = document.getElementById('workout-name').value.trim() || 'Entrenamiento';
+            const elements = document.querySelectorAll('.exercise-item');
+            if (elements.length === 0) { alert('Agrega al menos un ejercicio'); return; }
+
+            const exercises = [];
+            elements.forEach(el => {
+                const n = el.querySelector('.exercise-name').value.trim();
+                const s = parseInt(el.querySelector('.exercise-sets').value) || 3;
+                const r = parseInt(el.querySelector('.exercise-reps').value) || 10;
+                const w = parseFloat(el.querySelector('.exercise-weight').value) || 0;
+                if (n) exercises.push({ name: n, sets: s, reps: r, weight: w });
+            });
+
+            if (exercises.length === 0) { alert('Completa el nombre de al menos un ejercicio'); return; }
+
+            currentWorkout = {
+                name, mode: currentMode, exercises,
+                emomMinutes: currentMode === 'emom' ? parseInt(document.getElementById('emom-minutes').value) : 0,
+                startTime: new Date().toISOString()
+            };
+            currentExerciseIndex = 0;
+            currentSetIndex = 0;
+
+            showScreen('active-workout');
+            document.getElementById('active-workout-name').textContent = name;
+            
+            if (currentMode === 'emom') startEMOM();
+            else startNormalMode();
+        }
+
+        function startNormalMode() {
+            updateCurrentExercise();
+            startRestTimer();
+        }
+
+        function startEMOM() {
+            updateCurrentExercise();
+            let minute = 0;
+            const total = currentWorkout.emomMinutes;
+            updateTimerDisplay(0);
+            
+            emomInterval = setInterval(() => {
+                minute++;
+                if (minute >= total) { clearInterval(emomInterval); alert('¡EMOM completado!'); finishWorkout(); return; }
+                playBeep();
+                updateTimerDisplay(minute * 60);
+                nextSet();
+            }, 60000);
+        }
+
+        function updateCurrentExercise() {
+            if (currentExerciseIndex >= currentWorkout.exercises.length) { finishWorkout(); return; }
+            const ex = currentWorkout.exercises[currentExerciseIndex];
+            document.getElementById('current-exercise').innerHTML = `
+                <h3>${ex.name}</h3>
+                <p style="font-size:1.3em; font-weight:bold; color:#667eea;">Serie ${currentSetIndex + 1} de ${ex.sets}</p>
+                <p>${ex.reps} reps ${ex.weight > 0 ? `@ ${ex.weight} kg` : '(Peso corporal)'}</p>
+            `;
+        }
+
+        function startRestTimer() {
+            let timeLeft = restTime;
+            updateTimerDisplay(timeLeft);
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay(timeLeft);
+                if (timeLeft <= 0) { clearInterval(timerInterval); playBeep(); }
+            }, 1000);
+        }
+
+        function updateTimerDisplay(seconds) {
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            document.getElementById('timer-display').textContent = `${m}:${s}`;
+        }
+
+        function nextSet() {
+            currentSetIndex++;
+            if (currentSetIndex >= currentWorkout.exercises[currentExerciseIndex].sets) {
+                currentSetIndex = 0;
+                currentExerciseIndex++;
+            }
+            if (currentExerciseIndex >= currentWorkout.exercises.length) { finishWorkout(); return; }
+            updateCurrentExercise();
+            if (currentMode === 'normal') startRestTimer();
+        }
+
+        function finishWorkout() {
+            if (timerInterval) clearInterval(timerInterval);
+            if (emomInterval) clearInterval(emomInterval);
+            
+            const history = JSON.parse(localStorage.getItem('workoutHistory') || '[]');
+            history.unshift(currentWorkout);
+            localStorage.setItem('workoutHistory', JSON.stringify(history));
+            
+            alert('¡Entrenamiento guardado! 💪');
+            showScreen('home-screen');
+            document.getElementById('workout-name').value = '';
+            document.getElementById('exercises-list').innerHTML = '';
+            addExercise(); // Resetear con uno vacío
+        }
+
+        function loadWorkoutHistory() {
+            const history = JSON.parse(localStorage.getItem('workoutHistory') || '[]');
+            const container = document.getElementById('workouts-history');
+            if (history.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:#999; padding:20px;">No hay entrenamientos guardados aún.</p>';
+                return;
+            }
+            container.innerHTML = history.map((w, i) => {
+                const date = new Date(w.startTime).toLocaleDateString('es-ES', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+                const exNames = w.exercises.map(e => e.name).join(', ');
+                return `
+                    <div class="workout-history-item">
+                        <h4>${w.name}</h4>
+                        <p>📅 ${date} | ⏱️ ${w.mode.toUpperCase()}</p>
+                        <p>🏋️ ${exNames}</p>
+                        <button class="delete-btn" onclick="deleteWorkout(${i})">Eliminar</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteWorkout(index) {
+            if (confirm('¿Eliminar este registro?')) {
+                const history = JSON.parse(localStorage.getItem('workoutHistory') || '[]');
+                history.splice(index, 1);
+                localStorage.setItem('workoutHistory', JSON.stringify(history));
+                loadWorkoutHistory();
+            }
+        }
+
+        function playBeep() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.value = 800;
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.5);
+            } catch(e) { console.log('Audio no soportado'); }
+        }
+
+        window.addEventListener('load', () => { addExercise(); });
+    </script>
+</body>
+</html>
