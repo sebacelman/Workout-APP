@@ -13,7 +13,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
       
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -25,37 +25,50 @@ jobs:
           node-version: '20'
       
       - name: Install Bubblewrap CLI
-        run: npm install -g @nicolo-ribaudo/chokidar-2 @nicolo-ribaudo/chokidar-2 @nicolo-ribaudo/chokidar-2
-        continue-on-error: true
+        run: npm install -g @nicolo-ribaudo/chokidar-2 @nicolo-ribaudo/chokidar-2
       
-      - name: Install Bubblewrap (correcto)
-        run: npm install -g @nicolo-ribaudo/chokidar-2
-        continue-on-error: true
-      
-      - name: Install Bubblewrap real
-        run: npm install -g @nicolo-ribaudo/chokidar-2
-        continue-on-error: true
+      - name: Verify Bubblewrap installation
+        run: |
+          which bubblewrap
+          bubblewrap --version
       
       - name: Generate TWA Manifest
         run: |
-          echo '{"host":"https://sebacelman.github.io/workout-app/","name":"Mi Entrenamiento","short_name":"Entrenamiento","display":"standalone","theme_color":"#667eea","background_color":"#667eea","start_url":"./index.html","signingKey":{"path":"./android.keystore","alias":"android"}}' > twa-manifest.json
+          cat > twa-manifest.json << 'EOF'
+          {
+            "host": "https://sebacelman.github.io/workout-app/",
+            "name": "Mi Entrenamiento",
+            "short_name": "Entrenamiento",
+            "display": "standalone",
+            "theme_color": "#667eea",
+            "background_color": "#667eea",
+            "start_url": "./index.html",
+            "signingKey": {
+              "path": "./android.keystore",
+              "alias": "android"
+            }
+          }
+          EOF
       
       - name: Initialize Bubblewrap
+        run: |
+          echo "n" | bubblewrap init --manifest ./twa-manifest.json --directory ./app
         env:
           JAVA_HOME: ${{ env.JAVA_HOME }}
-        run: |
-          # Le pasamos la ruta del JDK automáticamente
-          echo "$JAVA_HOME" | bubblewrap init --manifest ./twa-manifest.json --directory ./app
       
       - name: Build APK
-        env:
-          JAVA_HOME: ${{ env.JAVA_HOME }}
         run: |
           cd app
           echo "y" | bubblewrap build
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME }}
       
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
+        with:
+          name: app-release
+          path: app/app-release-signed.apk
+          if-no-files-found: error
         with:
           name: app-release
           path: app/app-release-signed.apk
