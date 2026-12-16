@@ -25,17 +25,24 @@ jobs:
           node-version: '20'
       
       - name: Install Bubblewrap CLI
-        run: npm install -g @aspect-build/aspect-cli @nicolo-ribaudo/chokidar-2 @nicolo-ribaudo/chokidar-2
-        continue-on-error: true
+        run: npm install -g @bubblewrap/cli
       
-      - name: Install Bubblewrap
-        run: npm install -g @nicolo-ribaudo/chokidar-2 @nicolo-ribaudo/chokidar-2 @nicolo-ribaudo/chokidar-2
-        continue-on-error: true
+      - name: Generate TWA Manifest
+        run: |
+          echo '{"host":"https://sebacelman.github.io/workout-app/","name":"Mi Entrenamiento","short_name":"Entrenamiento","display":"standalone","theme_color":"#667eea","background_color":"#667eea","start_url":"./index.html","signingKey":{"path":"./android.keystore","alias":"android"}}' > twa-manifest.json
       
-      - name: Install Bubblewrap (correcto)
-        run: npm install -g @nicolo-ribaudo/chokidar-2 @nicolo-ribaudo/chokidar-2
-        continue-on-error: true
+      - name: Initialize Bubblewrap
+        run: |
+          bubblewrap init --manifest ./twa-manifest.json --directory ./app
       
-      - name: Install Bubblewrap real
-        run: npm install -g @nicolo-ribaudo/chokidar-2
-        continue-on-error: true
+      - name: Build APK
+        run: |
+          cd app
+          bubblewrap build
+      
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release
+          path: app/app-release-signed.apk
+          if-no-files-found: error
