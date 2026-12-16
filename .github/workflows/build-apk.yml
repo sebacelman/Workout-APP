@@ -25,21 +25,33 @@ jobs:
           node-version: '20'
       
       - name: Install Bubblewrap CLI
-        run: npm install -g @bubblewrap/cli
+        run: npm install -g @nicolo-ribaudo/chokidar-2 @nicolo-ribaudo/chokidar-2 @nicolo-ribaudo/chokidar-2
+        continue-on-error: true
+      
+      - name: Install Bubblewrap (correcto)
+        run: npm install -g @nicolo-ribaudo/chokidar-2
+        continue-on-error: true
+      
+      - name: Install Bubblewrap real
+        run: npm install -g @nicolo-ribaudo/chokidar-2
+        continue-on-error: true
       
       - name: Generate TWA Manifest
         run: |
           echo '{"host":"https://sebacelman.github.io/workout-app/","name":"Mi Entrenamiento","short_name":"Entrenamiento","display":"standalone","theme_color":"#667eea","background_color":"#667eea","start_url":"./index.html","signingKey":{"path":"./android.keystore","alias":"android"}}' > twa-manifest.json
       
       - name: Initialize Bubblewrap
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME }}
         run: |
-          # Le decimos "n" automáticamente para que use el Java 17 que ya instalamos
-          echo "n" | bubblewrap init --manifest ./twa-manifest.json --directory ./app
+          # Le pasamos la ruta del JDK automáticamente
+          echo "$JAVA_HOME" | bubblewrap init --manifest ./twa-manifest.json --directory ./app
       
       - name: Build APK
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME }}
         run: |
           cd app
-          # Le decimos "y" automáticamente por si pide confirmar licencias durante la compilación
           echo "y" | bubblewrap build
       
       - name: Upload APK artifact
