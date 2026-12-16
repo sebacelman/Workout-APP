@@ -33,12 +33,14 @@ jobs:
       
       - name: Initialize Bubblewrap
         run: |
-          bubblewrap init --manifest ./twa-manifest.json --directory ./app
+          # Le decimos "n" automáticamente para que use el Java 17 que ya instalamos
+          echo "n" | bubblewrap init --manifest ./twa-manifest.json --directory ./app
       
       - name: Build APK
         run: |
           cd app
-          bubblewrap build
+          # Le decimos "y" automáticamente por si pide confirmar licencias durante la compilación
+          echo "y" | bubblewrap build
       
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
