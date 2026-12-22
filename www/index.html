@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Desencadenado</title>
+    <title>Mi Entrenamiento</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -72,27 +72,33 @@
         .pain-btn.selected { border-color: #4CAF50; background: #4CAF50; color: white; }
         .button-group { display: flex; gap: 10px; margin-top: 20px; }
         .button-group .btn { flex: 1; }
-        .workout-history-item {
+        .workout-history-item, .saved-routine-item {
             background: #1a1f24; padding: 15px; border-radius: 8px;
             margin: 10px 0; border-left: 4px solid #2196F3;
         }
-        .workout-history-item h4 { color: #fff; margin-bottom: 8px; }
-        .workout-history-item p { color: #aaa; font-size: 0.9em; margin: 5px 0; }
+        .saved-routine-item { border-left-color: #FF9800; }
+        .workout-history-item h4, .saved-routine-item h4 { color: #fff; margin-bottom: 8px; }
+        .workout-history-item p, .saved-routine-item p { color: #aaa; font-size: 0.9em; margin: 5px 0; }
         .delete-btn {
             background: #f44336; color: white; border: none;
             padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-top: 10px; width: 100%;
         }
+        .routine-actions { display: flex; gap: 10px; margin-top: 10px; }
+        .routine-actions .btn { flex: 1; padding: 10px; font-size: 0.9em; margin: 0; }
     </style>
 </head>
 <body>
     <div class="container">
-        <header><h1>🏋️ Desencadenado</h1></header>
+        <header><h1>🏋️ Mi Entrenamiento</h1></header>
 
+        <!-- PANTALLA DE INICIO -->
         <div id="home-screen" class="screen active">
-            <button onclick="showScreen('new-workout')" class="btn btn-primary">Nuevo Entrenamiento</button>
+            <button onclick="showScreen('new-workout')" class="btn btn-primary">Nuevo Entrenamiento Manual</button>
+            <button onclick="showScreen('saved-routines')" class="btn btn-secondary">Mis Rutinas Guardadas</button>
             <button onclick="showScreen('workout-list')" class="btn btn-secondary">Ver Historial</button>
         </div>
 
+        <!-- CREAR NUEVO ENTRENAMIENTO MANUAL -->
         <div id="new-workout" class="screen">
             <h2>Nuevo Entrenamiento</h2>
             <input type="text" id="workout-name" placeholder="Nombre (ej: Rutina Base)" class="input-full">
@@ -109,17 +115,27 @@
             </div>
 
             <div class="button-group">
-                <button onclick="showScreen('home-screen')" class="btn btn-secondary">Cancelar</button>
-                <button onclick="startWorkout()" class="btn btn-primary">Iniciar</button>
+                <button onclick="saveAsRoutine()" class="btn btn-secondary">Guardar como Rutina</button>
+                <button onclick="startWorkout()" class="btn btn-primary">Iniciar Ahora</button>
             </div>
+            <button onclick="showScreen('home-screen')" class="btn btn-secondary" style="margin-top:10px;">Cancelar</button>
         </div>
 
+        <!-- RUTINAS GUARDADAS -->
+        <div id="saved-routines" class="screen">
+            <h2>Mis Rutinas Guardadas</h2>
+            <div id="routines-list"></div>
+            <button onclick="showScreen('home-screen')" class="btn btn-secondary" style="margin-top:20px;">Volver</button>
+        </div>
+
+        <!-- HISTORIAL -->
         <div id="workout-list" class="screen">
             <h2>Historial</h2>
             <div id="workouts-history"></div>
             <button onclick="showScreen('home-screen')" class="btn btn-secondary" style="margin-top:20px;">Volver</button>
         </div>
 
+        <!-- ENTRENAMIENTO ACTIVO -->
         <div id="active-workout" class="screen">
             <h2 id="active-workout-name" style="color:#fff; text-align:center;"></h2>
             <div id="timer-display" class="timer">00:00</div>
@@ -157,6 +173,7 @@
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.getElementById(screenId).classList.add('active');
             if (screenId === 'workout-list') loadWorkoutHistory();
+            if (screenId === 'saved-routines') loadSavedRoutines();
         }
 
         function setMode(mode) {
@@ -165,27 +182,24 @@
             document.getElementById('mode-emom').classList.toggle('active', mode === 'emom');
         }
 
-        function addExercise() {
+        function addExercise(name='', sets=4, reps='10', weight=0) {
             const container = document.getElementById('exercises-list');
             const div = document.createElement('div');
             div.className = 'exercise-item';
             div.innerHTML = `
-                <input type="text" placeholder="Nombre del ejercicio" class="exercise-name">
+                <input type="text" placeholder="Nombre del ejercicio" class="exercise-name" value="${name}">
                 <div class="exercise-row">
-                    <input type="number" placeholder="Series" min="1" value="4" class="exercise-sets">
-                    <input type="text" placeholder="Reps/Tiempo" value="10" class="exercise-reps">
+                    <input type="number" placeholder="Series" min="1" value="${sets}" class="exercise-sets">
+                    <input type="text" placeholder="Reps/Tiempo" value="${reps}" class="exercise-reps">
                 </div>
-                <input type="number" placeholder="Peso (kg, opcional)" min="0" class="exercise-weight">
+                <input type="number" placeholder="Peso (kg, opcional)" min="0" value="${weight || ''}" class="exercise-weight">
                 <button class="remove-btn" onclick="this.parentElement.remove()">Eliminar</button>
             `;
             container.appendChild(div);
         }
 
-        function startWorkout() {
-            const name = document.getElementById('workout-name').value.trim() || 'Entrenamiento';
+        function getExercisesFromForm() {
             const elements = document.querySelectorAll('.exercise-item');
-            if (elements.length === 0) { alert('Agrega al menos un ejercicio'); return; }
-
             const exercises = [];
             elements.forEach(el => {
                 const n = el.querySelector('.exercise-name').value.trim();
@@ -194,8 +208,36 @@
                 const w = parseFloat(el.querySelector('.exercise-weight').value) || 0;
                 if (n) exercises.push({ name: n, sets: s, reps: r, weight: w });
             });
+            return exercises;
+        }
 
-            if (exercises.length === 0) { alert('Completa el nombre de al menos un ejercicio'); return; }
+        function saveAsRoutine() {
+            const name = document.getElementById('workout-name').value.trim();
+            const exercises = getExercisesFromForm();
+            if (!name) { alert('Ponéle un nombre a la rutina'); return; }
+            if (exercises.length === 0) { alert('Agregá al menos un ejercicio'); return; }
+
+            const routines = JSON.parse(localStorage.getItem('savedRoutines') || '[]');
+            // Si ya existe, la actualizamos; si no, la agregamos
+            const existingIndex = routines.findIndex(r => r.name === name);
+            const routine = { name, exercises, mode: currentMode };
+            
+            if (existingIndex >= 0) {
+                routines[existingIndex] = routine;
+            } else {
+                routines.push(routine);
+            }
+            
+            localStorage.setItem('savedRoutines', JSON.stringify(routines));
+            alert(`✅ Rutina "${name}" guardada correctamente.`);
+            showScreen('saved-routines');
+        }
+
+        function startWorkout(customExercises = null, customName = null) {
+            const name = customName || document.getElementById('workout-name').value.trim() || 'Entrenamiento';
+            const exercises = customExercises || getExercisesFromForm();
+            
+            if (exercises.length === 0) { alert('Agregá al menos un ejercicio'); return; }
 
             currentWorkout = {
                 name, mode: currentMode, exercises,
@@ -275,7 +317,6 @@
         }
 
         function nextSet() {
-            // Guardar registro de dolor para esta serie
             painLog.push({
                 exercise: currentWorkout.exercises[currentExerciseIndex].name,
                 set: currentSetIndex + 1,
@@ -309,6 +350,43 @@
             addExercise();
         }
 
+        function loadSavedRoutines() {
+            const routines = JSON.parse(localStorage.getItem('savedRoutines') || '[]');
+            const container = document.getElementById('routines-list');
+            
+            if (routines.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:#666; padding:20px;">No tenés rutinas guardadas aún.<br>Creá una en "Nuevo Entrenamiento" y tocá "Guardar como Rutina".</p>';
+                return;
+            }
+            
+            container.innerHTML = routines.map((r, i) => `
+                <div class="saved-routine-item">
+                    <h4>${r.name}</h4>
+                    <p>🏋️ ${r.exercises.length} ejercicios | ⏱️ ${r.mode.toUpperCase()}</p>
+                    <div class="routine-actions">
+                        <button onclick="startRoutine(${i})" class="btn btn-primary">▶ Iniciar</button>
+                        <button onclick="deleteRoutine(${i})" class="btn btn-danger">🗑 Eliminar</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function startRoutine(index) {
+            const routines = JSON.parse(localStorage.getItem('savedRoutines') || '[]');
+            const routine = routines[index];
+            currentMode = routine.mode;
+            startWorkout(routine.exercises, routine.name);
+        }
+
+        function deleteRoutine(index) {
+            if (confirm('¿Eliminar esta rutina guardada?')) {
+                const routines = JSON.parse(localStorage.getItem('savedRoutines') || '[]');
+                routines.splice(index, 1);
+                localStorage.setItem('savedRoutines', JSON.stringify(routines));
+                loadSavedRoutines();
+            }
+        }
+
         function loadWorkoutHistory() {
             const history = JSON.parse(localStorage.getItem('workoutHistory') || '[]');
             const container = document.getElementById('workouts-history');
@@ -332,7 +410,7 @@
         }
 
         function deleteWorkout(index) {
-            if (confirm('¿Eliminar este registro?')) {
+            if (confirm('¿Eliminar este registro del historial?')) {
                 const history = JSON.parse(localStorage.getItem('workoutHistory') || '[]');
                 history.splice(index, 1);
                 localStorage.setItem('workoutHistory', JSON.stringify(history));
