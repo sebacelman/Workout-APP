@@ -1,6 +1,6 @@
 {
-  "name": "desencadenado",
-  "version": "3.0.0",
+  "name": "Rutina personalizada",
+  "version": "1.0.0",
   "private": true,
   "description": "Rutina Desencadenado - app Android",
   "dependencies": {
